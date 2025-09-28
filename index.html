@@ -13,11 +13,8 @@
 <script>
 // === CONFIGURABLE PROPERTIES ===
 const CONFIG = {
-  clusterRadius: 15,        // How far agents can "see" each other (5-50)
   syncSpeed: 0.1,          // How quickly agents synchronize (0-1)
   movementSpeed: 0.3,       // How fast agents move (0.1-3)
-  agentCount: 1000,         // Number of agents
-  agentSize: 2,             // Size of each agent
   syncedJitter: 0.1,        // Randomness for synced agents
   unsyncedJitter: 1,      // Randomness for unsynced agents
   upwardDrift: 0.05,        // Upward drift force for synced agents
@@ -28,8 +25,32 @@ const CONFIG = {
   syncedColor: { r: 200, g: 200, b: 200 },    // Synced agents color (RGB 0-255)
   unsyncedColor: { r: 25, g: 0, b: 255 },  // Unsynced agents color (RGB 0-255)
   unsyncedBrightness: 0.8,   // Brightness multiplier for unsynced agents (0-1)
-  minSyncedBrightness: 0.15   // Minimum brightness for synced agents (0-1)
+  minSyncedBrightness: 0.15,   // Minimum brightness for synced agents (0-1)
+  
+  // Desktop settings
+  desktop: {
+    agentCount: 1000,         // Number of agents on desktop
+    agentSize: 2,             // Size of each agent on desktop
+    clusterRadius: 15         // How far agents can "see" each other on desktop
+  },
+  
+  // Mobile settings
+  mobile: {
+    agentCount: 500,          // Number of agents on mobile (reduced for performance)
+    agentSize: 4,             // Size of each agent on mobile (larger for visibility)
+    clusterRadius: 25         // How far agents can "see" each other on mobile
+  }
 };
+
+// Detect if device is mobile
+const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || 
+                 window.innerWidth <= 768 || 
+                 ('ontouchstart' in window);
+
+// Use mobile or desktop settings
+const agentCount = isMobile ? CONFIG.mobile.agentCount : CONFIG.desktop.agentCount;
+const agentSize = isMobile ? CONFIG.mobile.agentSize : CONFIG.desktop.agentSize;
+const clusterRadius = isMobile ? CONFIG.mobile.clusterRadius : CONFIG.desktop.clusterRadius;
 
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
@@ -37,7 +58,7 @@ canvas.width = window.innerWidth;
 canvas.height = window.innerHeight;
 
 const agents = [];
-for (let i=0;i<CONFIG.agentCount;i++){
+for (let i=0;i<agentCount;i++){
   agents.push({
     x:Math.random()*canvas.width,
     y:Math.random()*canvas.height,
@@ -83,7 +104,7 @@ function draw(){
     let neighbors=0, avgPhase=0;
     for (let b of agents){
       let dx=a.x-b.x, dy=a.y-b.y;
-      if (dx*dx+dy*dy < CONFIG.clusterRadius*CONFIG.clusterRadius && a!==b){
+      if (dx*dx+dy*dy < clusterRadius*clusterRadius && a!==b){
         neighbors++; avgPhase+=b.phase;
       }
     }
@@ -96,7 +117,7 @@ function draw(){
       for (let b of agents){
         let dx = b.x - a.x, dy = b.y - a.y;
         let dist = Math.sqrt(dx*dx + dy*dy);
-        if (dist < CONFIG.clusterRadius && dist > 0 && a !== b){
+        if (dist < clusterRadius && dist > 0 && a !== b){
           let force = 0.01 / dist; // stronger attraction when closer
           fx += (dx / dist) * force;
           fy += (dy / dist) * force;
@@ -126,7 +147,7 @@ function draw(){
       b = CONFIG.unsyncedColor.b * CONFIG.unsyncedBrightness;
     }
     ctx.fillStyle = `rgb(${r},${g},${b})`;
-    ctx.fillRect(a.x, a.y, CONFIG.agentSize, CONFIG.agentSize);
+    ctx.fillRect(a.x, a.y, agentSize, agentSize);
   }
   requestAnimationFrame(draw);
 }
